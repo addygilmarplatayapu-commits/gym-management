@@ -1,108 +1,88 @@
-'use client';
+"use client";
+import { useState } from "react";
+import { Phone, MessageCircle, RotateCw, MessageSquare, Ban, Trash2, IdCard } from "lucide-react";
+import { deleteMember } from "../../services/api";
 
-import { useRouter } from 'next/navigation';
-import { Trash2, Phone, MessageCircle, RotateCw, MessageSquare, Ban } from 'lucide-react';
+export default function MemberCard({ member, onDeleted }) {
+  const [deleting, setDeleting] = useState(false);
 
-export default function MemberCard({ member, onDelete, onToggleBlock }) {
-  const router = useRouter();
-
-  const handleOpenProfile = () => {
-    router.push(`/members/${member.id}`);
+  const handleDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteMember(member.id);
+      if (onDeleted) {
+        onDeleted(member.id);
+      }
+    } catch (error) {
+      alert("Error eliminando miembro");
+      setDeleting(false);
+    }
   };
-
-  const handleAction = (e, callback) => {
-    e.stopPropagation();
-    callback();
-  };
-
-  const cleanPhone = member.mobile ? member.mobile.replace(/\D/g, '') : '';
 
   return (
-    <div
-      onClick={handleOpenProfile}
-      className={`cursor-pointer rounded-2xl border bg-[#111111] p-3 text-white transition ${
-        member.blocked ? 'border-red-500' : 'border-[#84CC16] hover:border-lime-300'
-      }`}
-    >
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={(e) => handleAction(e, () => onDelete?.(member.id))}
-          className="text-zinc-400 hover:text-red-500"
-          aria-label="Delete member"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+    <div className="border border-[#84CC16] rounded-xl p-2.5 bg-[#0D0D0D] relative flex flex-col justify-between">
+      <button
+        type="button"
+        onClick={handleDelete}
+        disabled={deleting}
+        title="Eliminar miembro"
+        className="absolute top-2 right-2 text-white hover:text-red-500 disabled:opacity-40 transition cursor-pointer"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+      </button>
+
+      <div className="w-14 h-14 rounded-full overflow-hidden mx-auto border border-gray-600 mb-2 bg-neutral-800">
+        {member.avatar && (
+          <img
+            src={member.avatar}
+            alt={member.name}
+            className="w-full h-full object-cover"
+          />
+        )}
       </div>
 
-      <img
-        src={member.avatar}
-        alt={member.name}
-        className="mx-auto mb-2 h-16 w-16 rounded-full border border-[#84CC16] object-cover"
-      />
-
-      <div className="space-y-1 text-[11px] leading-snug">
-        <p>
-          <span className="text-[#84CC16]">Name :</span> {member.name}
+      <div className="text-[11px] space-y-0.5 leading-tight">
+        <p className="truncate">
+          <span className="text-[#84CC16]">Name : </span>
+          <span className="text-white font-medium">{member.name}</span>
+        </p>
+        <p className="flex items-center gap-1">
+          <IdCard className="w-3 h-3 text-white inline" />
+          <span className="text-[#84CC16]">M ID : </span>
+          <span className="text-white">{member.memberNo}</span>
+        </p>
+        <p className="truncate">
+          <span className="text-[#84CC16]">Plan Expiry : </span>
+          <span className="text-white">{member.expiryDate || "-"}</span>
         </p>
         <p>
-          <span className="text-[#84CC16]">M ID :</span> {member.memberNo}
-        </p>
-        <p>
-          <span className="text-[#84CC16]">Plan Expiry :</span> {member.expiryDate}
-        </p>
-        <p>
-          <span className="text-[#84CC16]">Due Amount :</span> {member.dueAmount}
+          <span className="text-[#84CC16]">Due Amount : </span>
+          <span className="text-white">{member.dueAmount ?? 0}</span>
         </p>
       </div>
 
-      <div className="mt-3 grid grid-cols-5 gap-1 border-t border-zinc-800 pt-2 text-center text-[9px]">
-        <button
-          type="button"
-          onClick={(e) => handleAction(e, () => (window.location.href = `tel:${cleanPhone}`))}
-          className="flex flex-col items-center gap-0.5 hover:text-[#84CC16]"
-        >
-          <Phone className="h-3.5 w-3.5" />
-          <span>Call</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => handleAction(e, () => window.open(`https://wa.me/${cleanPhone}`, '_blank'))}
-          className="flex flex-col items-center gap-0.5 hover:text-[#84CC16]"
-        >
-          <MessageCircle className="h-3.5 w-3.5" />
-          <span>Whatsapp</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => handleAction(e, handleOpenProfile)}
-          className="flex flex-col items-center gap-0.5 hover:text-[#84CC16]"
-        >
-          <RotateCw className="h-3.5 w-3.5" />
-          <span>Renew</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => handleAction(e, () => (window.location.href = `sms:${cleanPhone}`))}
-          className="flex flex-col items-center gap-0.5 hover:text-[#84CC16]"
-        >
-          <MessageSquare className="h-3.5 w-3.5" />
-          <span>Message</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => handleAction(e, () => onToggleBlock?.(member))}
-          className={`flex flex-col items-center gap-0.5 ${
-            member.blocked ? 'text-red-500' : 'hover:text-[#84CC16]'
-          }`}
-        >
-          <Ban className="h-3.5 w-3.5" />
-          <span>{member.blocked ? 'Unblock' : 'Block'}</span>
-        </button>
+      <div className="grid grid-cols-5 gap-0.5 mt-3 pt-1.5 border-t border-gray-800 text-center">
+        <div className="flex flex-col items-center">
+          <Phone className="w-3 h-3 text-white" />
+          <span className="text-[7px] text-[#84CC16] mt-0.5">Call</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <MessageCircle className="w-3 h-3 text-white" />
+          <span className="text-[7px] text-[#84CC16] mt-0.5">Whatsapp</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <RotateCw className="w-3 h-3 text-white" />
+          <span className="text-[7px] text-[#84CC16] mt-0.5">Renew</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <MessageSquare className="w-3 h-3 text-white" />
+          <span className="text-[7px] text-[#84CC16] mt-0.5">Message</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <Ban className="w-3 h-3 text-white" />
+          <span className="text-[7px] text-[#84CC16] mt-0.5">Block</span>
+        </div>
       </div>
     </div>
   );
